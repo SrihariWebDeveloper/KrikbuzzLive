@@ -1,8 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { MessageSquare, Shield, Sparkles, Target, Trophy } from 'lucide-react'
+import { MessageSquare, Sparkles, Target, Trophy } from 'lucide-react'
 import { ProtectedRoute } from './components/common/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { AppLayout } from './layouts/AppLayout'
+import { AdminSimulatorPage } from './pages/AdminSimulatorPage'
 import { LoginPage } from './pages/LoginPage'
 import { MatchCentrePage } from './pages/MatchCentrePage'
 import { MatchesPage } from './pages/MatchesPage'
@@ -80,12 +81,7 @@ export const App = () => {
               path="/admin"
               element={
                 <ProtectedRoute requireAdmin>
-                  <StagePlaceholderPage
-                    icon={Shield}
-                    title="Admin Simulator"
-                    stage="Day 2"
-                    description="Server-authorized admin controls for starting, pausing, and triggering deliveries in the match simulator."
-                  />
+                  <AdminSimulatorPage />
                 </ProtectedRoute>
               }
             />

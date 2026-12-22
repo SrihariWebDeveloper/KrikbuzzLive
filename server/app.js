@@ -4,6 +4,7 @@ import { env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
 import authRoutes from './routes/authRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
+import matchRoutes from './routes/matchRoutes.js'
 
 export const createApp = () => {
   const app = express()
@@ -18,6 +19,7 @@ export const createApp = () => {
 
   app.use('/api', healthRoutes)
   app.use('/api/auth', authRoutes)
+  app.use('/api/matches', matchRoutes)
 
   app.use(notFoundHandler)
   app.use(errorHandler)
