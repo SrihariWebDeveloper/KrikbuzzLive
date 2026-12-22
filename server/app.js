@@ -6,12 +6,25 @@ import authRoutes from './routes/authRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
 import matchRoutes from './routes/matchRoutes.js'
 
+const getAllowedOrigins = () => {
+  return (env.clientUrl || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+}
+
 export const createApp = () => {
   const app = express()
+  const allowedOrigins = getAllowedOrigins()
 
   app.use(
     cors({
-      origin: env.clientUrl,
+      origin(origin, callback) {
+        // Allow server-to-server / curl requests with no Origin header.
+        if (!origin) return callback(null, true)
+        if (allowedOrigins.includes(origin)) return callback(null, true)
+        return callback(new Error(`CORS blocked for origin: ${origin}`))
+      },
       credentials: true,
     })
   )
