@@ -4,6 +4,7 @@ import { connectDB } from './config/db.js'
 import { assertRequiredEnv, env } from './config/env.js'
 import { ensureDemoMatch, getDemoMatchId } from './services/matchService.js'
 import { startSimulator, stopAllSimulators } from './services/simulatorService.js'
+import { closeWebSocketServer, initWebSocketServer } from './sockets/matchSocket.js'
 
 const startServer = async () => {
   try {
@@ -15,9 +16,11 @@ const startServer = async () => {
 
     const app = createApp()
     const server = http.createServer(app)
+    initWebSocketServer(server)
 
     server.listen(env.port, () => {
       console.log(`Krikbuzz Live server running on http://localhost:${env.port}`)
+      console.log(`WebSocket endpoint ready at ws://localhost:${env.port}/ws?matchId=demo&since=0`)
     })
 
     // Start the continuous simulator for 'demo' unless the match already completed.
@@ -28,8 +31,9 @@ const startServer = async () => {
       )
     }
 
-    const shutdown = () => {
+    const shutdown = async () => {
       stopAllSimulators()
+      await closeWebSocketServer()
       server.close(() => process.exit(0))
     }
 

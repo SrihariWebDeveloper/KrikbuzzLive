@@ -2,6 +2,7 @@ import { Ball, OUTCOME_TYPES } from '../models/Ball.js'
 import { Innings } from '../models/Innings.js'
 import { Match } from '../models/Match.js'
 import { Player } from '../models/Player.js'
+import { broadcastBall } from '../sockets/matchSocket.js'
 import { AppError } from '../utils/errors.js'
 import {
   BALLS_PER_OVER,
@@ -282,9 +283,14 @@ export const recordNextBall = async (matchId, forcedOutcome = null) => {
 
     await match.save()
 
+    const ballObject = savedBall.toObject()
+    // Store-before-broadcast guarantee: only emit after DB persistence completes.
+    // Broadcast is non-blocking so the simulator never waits on clients or AI.
+    broadcastBall(matchId, ballObject)
+
     return {
       skipped: false,
-      ball: savedBall.toObject(),
+      ball: ballObject,
       scoreboard: calculateScoreFromBalls(updatedBalls, match),
     }
   } finally {
