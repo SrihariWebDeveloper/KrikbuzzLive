@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { RefreshCw, Sparkles, Target, Trophy, Wifi, WifiOff } from 'lucide-react'
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { AskMatchPanel } from '../components/ai/AskMatchPanel'
+import { FanChatPanel } from '../components/chat/FanChatPanel'
 import { Button } from '../components/common/Button'
 import { Card, SectionHeader } from '../components/common/Card'
 import { AlertBanner, Loader } from '../components/common/Feedback'
+import { LeaderboardPanel } from '../components/leaderboard/LeaderboardPanel'
 import { BallFeed } from '../components/match/BallFeed'
 import { Scoreboard } from '../components/match/Scoreboard'
+import { PredictionPanel } from '../components/predictions/PredictionPanel'
 import { useMatchSocket } from '../hooks/useMatchSocket'
 import { extractApiError } from '../services/api'
 import { matchService } from '../services/matchService'
@@ -78,6 +82,9 @@ export const MatchCentrePage = () => {
   const [error, setError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [replayedNotice, setReplayedNotice] = useState('')
+  const [incomingChat, setIncomingChat] = useState(null)
+  const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0)
+  const [predictionRefreshKey, setPredictionRefreshKey] = useState(0)
 
   const lastSeqRef = useRef(0)
   const seenSeqsRef = useRef(new Set())
@@ -218,8 +225,50 @@ export const MatchCentrePage = () => {
       const ball = payload.ball
       if (!ball || typeof ball.seq !== 'number') return
       mergeBalls([ball])
+      // Refresh prediction window when a new over begins or finishes.
+      if (ball.isLegal && (ball.ballInOver === 1 || ball.ballInOver === 6)) {
+        setPredictionRefreshKey((k) => k + 1)
+      }
     },
     [id, mergeBalls]
+  )
+
+  const handleSocketCommentary = useCallback(
+    (payload) => {
+      if (payload.matchId && payload.matchId !== id) return
+      if (typeof payload.seq !== 'number' || !payload.commentary) return
+      setBalls((prev) =>
+        prev.map((ball) =>
+          ball.seq === payload.seq
+            ? {
+                ...ball,
+                aiCommentary: payload.commentary,
+                aiCommentarySource: payload.source || 'ai',
+              }
+            : ball
+        )
+      )
+    },
+    [id]
+  )
+
+  const handleSocketChat = useCallback(
+    (payload) => {
+      if (payload.matchId && payload.matchId !== id) return
+      if (payload.message) {
+        setIncomingChat(payload.message)
+      }
+    },
+    [id]
+  )
+
+  const handleLeaderboardUpdate = useCallback(
+    (payload) => {
+      if (payload.matchId && payload.matchId !== id) return
+      setLeaderboardRefreshKey((k) => k + 1)
+      setPredictionRefreshKey((k) => k + 1)
+    },
+    [id]
   )
 
   const handleReplayComplete = useCallback((payload) => {
@@ -242,6 +291,9 @@ export const MatchCentrePage = () => {
     enabled: wsEnabled,
     getLastSeq,
     onBall: handleSocketBall,
+    onCommentary: handleSocketCommentary,
+    onChat: handleSocketChat,
+    onLeaderboardUpdate: handleLeaderboardUpdate,
     onReplayComplete: handleReplayComplete,
     onServerError: handleSocketError,
   })
@@ -326,48 +378,14 @@ export const MatchCentrePage = () => {
 
           {/* Right Sidebar Column */}
           <aside className="space-y-5 lg:col-span-4">
-            <Card>
-              <SectionHeader
-                title="Over prediction"
-                subtitle="Pick runs for the upcoming over (0–5, 6–10, 11+)"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                {['0–5', '6–10', '11+'].map((bucket) => (
-                  <div
-                    key={bucket}
-                    className="rounded-lg border border-border bg-elevated py-3 text-center text-sm font-semibold text-muted"
-                  >
-                    {bucket}
-                  </div>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-muted flex items-center gap-1.5">
-                <Target className="h-3.5 w-3.5 text-accent shrink-0" />
-                Interactive prediction locking activates in Day 4.
-              </p>
-            </Card>
-
-            <Card>
-              <SectionHeader
-                title="Leaderboard"
-                subtitle="10 pts exact · 3 pts adjacent bucket"
-              />
-              <div className="flex items-center gap-2 rounded-lg bg-elevated px-3 py-3 text-xs text-muted">
-                <Trophy className="h-4 w-4 text-accent shrink-0" />
-                Rankings populate once predictions are scored in Day 4.
-              </div>
-            </Card>
-
-            <Card>
-              <SectionHeader
-                title="Ask Match AI"
-                subtitle="Grounded strictly in stored match deliveries"
-              />
-              <div className="flex items-center gap-2 rounded-lg bg-elevated px-3 py-3 text-xs text-muted">
-                <Sparkles className="h-4 w-4 text-accent shrink-0" />
-                AI commentary and Ask Match connect in Day 4.
-              </div>
-            </Card>
+            <PredictionPanel
+              matchId={id}
+              refreshKey={predictionRefreshKey}
+              onSubmitted={() => setLeaderboardRefreshKey((k) => k + 1)}
+            />
+            <LeaderboardPanel matchId={id} refreshKey={leaderboardRefreshKey} />
+            <FanChatPanel matchId={id} incomingMessage={incomingChat} />
+            <AskMatchPanel matchId={id} />
           </aside>
         </div>
       )}

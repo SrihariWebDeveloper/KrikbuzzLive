@@ -20,4 +20,43 @@ export const matchService = {
     )
     return data
   },
+
+  async getPredictions(matchId) {
+    const { data } = await api.get(`/matches/${encodeURIComponent(matchId)}/predictions`)
+    return data
+  },
+
+  async submitPrediction(matchId, payload) {
+    const { data } = await api.post(
+      `/matches/${encodeURIComponent(matchId)}/predictions`,
+      payload
+    )
+    return data
+  },
+
+  async getLeaderboard(matchId) {
+    const { data } = await api.get(`/matches/${encodeURIComponent(matchId)}/leaderboard`)
+    return data
+  },
+
+  async getChatMessages(matchId, limit = 50) {
+    const { data } = await api.get(`/matches/${encodeURIComponent(matchId)}/chat`, {
+      params: { limit },
+    })
+    return data
+  },
+
+  async sendChatMessage(matchId, message) {
+    const { data } = await api.post(`/matches/${encodeURIComponent(matchId)}/chat`, {
+      message,
+    })
+    return data
+  },
+
+  async askMatch(matchId, question) {
+    const { data } = await api.post(`/matches/${encodeURIComponent(matchId)}/ask`, {
+      question,
+    })
+    return data
+  },
 }

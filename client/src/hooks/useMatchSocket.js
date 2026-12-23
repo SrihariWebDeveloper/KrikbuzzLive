@@ -37,6 +37,9 @@ export const useMatchSocket = ({
   enabled = true,
   getLastSeq,
   onBall,
+  onCommentary,
+  onChat,
+  onLeaderboardUpdate,
   onReplayComplete,
   onServerError,
 }) => {
@@ -44,10 +47,34 @@ export const useMatchSocket = ({
   const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [lastError, setLastError] = useState('')
 
-  const callbacksRef = useRef({ getLastSeq, onBall, onReplayComplete, onServerError })
+  const callbacksRef = useRef({
+    getLastSeq,
+    onBall,
+    onCommentary,
+    onChat,
+    onLeaderboardUpdate,
+    onReplayComplete,
+    onServerError,
+  })
   useEffect(() => {
-    callbacksRef.current = { getLastSeq, onBall, onReplayComplete, onServerError }
-  }, [getLastSeq, onBall, onReplayComplete, onServerError])
+    callbacksRef.current = {
+      getLastSeq,
+      onBall,
+      onCommentary,
+      onChat,
+      onLeaderboardUpdate,
+      onReplayComplete,
+      onServerError,
+    }
+  }, [
+    getLastSeq,
+    onBall,
+    onCommentary,
+    onChat,
+    onLeaderboardUpdate,
+    onReplayComplete,
+    onServerError,
+  ])
 
   useEffect(() => {
     if (!enabled || !matchId) {
@@ -108,6 +135,21 @@ export const useMatchSocket = ({
 
         if (payload?.type === 'ball' && payload.ball && typeof payload.seq === 'number') {
           callbacksRef.current.onBall?.(payload)
+          return
+        }
+
+        if (payload?.type === 'commentary' && typeof payload.seq === 'number') {
+          callbacksRef.current.onCommentary?.(payload)
+          return
+        }
+
+        if (payload?.type === 'chat' && payload.message) {
+          callbacksRef.current.onChat?.(payload)
+          return
+        }
+
+        if (payload?.type === 'leaderboard_update') {
+          callbacksRef.current.onLeaderboardUpdate?.(payload)
           return
         }
 

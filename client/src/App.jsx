@@ -1,14 +1,16 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { MessageSquare, Sparkles, Target, Trophy } from 'lucide-react'
 import { ProtectedRoute } from './components/common/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { AppLayout } from './layouts/AppLayout'
 import { AdminSimulatorPage } from './pages/AdminSimulatorPage'
+import { AskAIPage } from './pages/AskAIPage'
+import { ChatPage } from './pages/ChatPage'
+import { LeaderboardPage } from './pages/LeaderboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MatchCentrePage } from './pages/MatchCentrePage'
 import { MatchesPage } from './pages/MatchesPage'
+import { PredictionsPage } from './pages/PredictionsPage'
 import { SignupPage } from './pages/SignupPage'
-import { StagePlaceholderPage } from './pages/StagePlaceholderPage'
 
 export const App = () => {
   return (
@@ -27,12 +29,7 @@ export const App = () => {
               path="/predictions"
               element={
                 <ProtectedRoute>
-                  <StagePlaceholderPage
-                    icon={Target}
-                    title="Over Predictions"
-                    stage="Day 4"
-                    description="Submit one prediction per over (0–5, 6–10, 11+) before the over begins and earn 10 points for exact or 3 for adjacent."
-                  />
+                  <PredictionsPage />
                 </ProtectedRoute>
               }
             />
@@ -40,12 +37,7 @@ export const App = () => {
               path="/leaderboard"
               element={
                 <ProtectedRoute>
-                  <StagePlaceholderPage
-                    icon={Trophy}
-                    title="Leaderboard"
-                    stage="Day 4"
-                    description="Live prediction rankings computed from scored over predictions will appear here."
-                  />
+                  <LeaderboardPage />
                 </ProtectedRoute>
               }
             />
@@ -53,12 +45,7 @@ export const App = () => {
               path="/chat"
               element={
                 <ProtectedRoute>
-                  <StagePlaceholderPage
-                    icon={MessageSquare}
-                    title="Fan Chat"
-                    stage="Day 4"
-                    description="Real-time fan chat with rate limiting (5 messages / 10s) and AI moderation (HTTP 422 on abusive messages)."
-                  />
+                  <ChatPage />
                 </ProtectedRoute>
               }
             />
@@ -66,12 +53,7 @@ export const App = () => {
               path="/ask-ai"
               element={
                 <ProtectedRoute>
-                  <StagePlaceholderPage
-                    icon={Sparkles}
-                    title="Ask Match AI"
-                    stage="Day 4"
-                    description="Ask questions answered strictly from stored match deliveries, with safe fallback responses when AI is unavailable."
-                  />
+                  <AskAIPage />
                 </ProtectedRoute>
               }
             />

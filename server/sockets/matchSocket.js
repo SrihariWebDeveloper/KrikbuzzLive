@@ -94,6 +94,29 @@ export const broadcastBall = (matchId, ball) => {
   return sentCount
 }
 
+/**
+ * Broadcasts auxiliary real-time events (fan chat, async AI commentary,
+ * leaderboard updates) without interfering with ball replay sequence state.
+ */
+export const broadcastMatchEvent = (matchId, payload) => {
+  const room = matchRooms.get(matchId)
+  if (!room || room.size === 0 || !payload?.type) {
+    return 0
+  }
+
+  let sentCount = 0
+  for (const client of room) {
+    if (client.ws.readyState !== WebSocket.OPEN) {
+      continue
+    }
+    if (safeSendJson(client.ws, payload)) {
+      sentCount += 1
+    }
+  }
+
+  return sentCount
+}
+
 export const getConnectedClientCount = (matchId = null) => {
   if (matchId) {
     return matchRooms.get(matchId)?.size || 0

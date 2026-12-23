@@ -10,6 +10,9 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   simulatorIntervalMs: Number(process.env.SIMULATOR_INTERVAL_MS) || 3000,
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
+  aiProvider: (process.env.AI_PROVIDER || 'gemini').toLowerCase(),
 }
 
 export const assertRequiredEnv = () => {

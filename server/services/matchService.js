@@ -2,8 +2,10 @@ import { Ball, OUTCOME_TYPES } from '../models/Ball.js'
 import { Innings } from '../models/Innings.js'
 import { Match } from '../models/Match.js'
 import { Player } from '../models/Player.js'
-import { broadcastBall } from '../sockets/matchSocket.js'
+import { broadcastBall, broadcastMatchEvent } from '../sockets/matchSocket.js'
 import { AppError } from '../utils/errors.js'
+import { generateBallCommentary } from './aiService.js'
+import { scoreCompletedOverPredictions } from './predictionService.js'
 import {
   BALLS_PER_OVER,
   MAX_WICKETS,
@@ -287,6 +289,59 @@ export const recordNextBall = async (matchId, forcedOutcome = null) => {
     // Store-before-broadcast guarantee: only emit after DB persistence completes.
     // Broadcast is non-blocking so the simulator never waits on clients or AI.
     broadcastBall(matchId, ballObject)
+
+    // Score predictions when an over completes (non-blocking).
+    if (ballObject.isLegal) {
+      const completedOver = ballObject.over
+      const overBalls = updatedBalls.filter(
+        (b) => b.innings === inningsNumber && b.over === completedOver
+      )
+      const overLegalCount = overBalls.filter((b) => b.isLegal).length
+      if (overLegalCount === BALLS_PER_OVER) {
+        scoreCompletedOverPredictions(matchId, inningsNumber, completedOver, overBalls)
+          .then((scored) => {
+            if (scored.scoredCount > 0) {
+              broadcastMatchEvent(matchId, {
+                type: 'leaderboard_update',
+                matchId,
+                innings: inningsNumber,
+                over: completedOver,
+                scoredCount: scored.scoredCount,
+              })
+            }
+          })
+          .catch((err) => {
+            console.error(`Failed to score predictions for ${matchId} over ${completedOver}:`, err.message)
+          })
+      }
+    }
+
+    // Generate AI commentary asynchronously so it never blocks ball storage or WS broadcast.
+    generateBallCommentary(ballObject)
+      .then(async (commentaryResult) => {
+        if (!commentaryResult?.text) return
+        if (typeof Ball.updateOne === 'function') {
+          await Ball.updateOne(
+            { matchId, seq: ballObject.seq },
+            {
+              $set: {
+                aiCommentary: commentaryResult.text,
+                aiCommentarySource: commentaryResult.source,
+              },
+            }
+          )
+        }
+        broadcastMatchEvent(matchId, {
+          type: 'commentary',
+          matchId,
+          seq: ballObject.seq,
+          commentary: commentaryResult.text,
+          source: commentaryResult.source,
+        })
+      })
+      .catch((err) => {
+        console.warn(`Async AI commentary skipped for ${matchId} #${ballObject.seq}:`, err.message)
+      })
 
     return {
       skipped: false,

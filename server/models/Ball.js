@@ -98,6 +98,14 @@ const ballSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    aiCommentary: {
+      type: String,
+      default: null,
+    },
+    aiCommentarySource: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 )

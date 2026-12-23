@@ -39,6 +39,12 @@ export const BallRow = ({ ball }) => {
 
       <div className="min-w-0 flex-1">
         <p className="text-[13px] leading-snug text-text">{ball.commentary}</p>
+        {ball.aiCommentary && (
+          <p className="mt-1 rounded border border-accent/20 bg-accent-dim/40 px-2 py-1 text-[11px] leading-snug text-accent">
+            AI: {ball.aiCommentary}
+            {ball.aiCommentarySource === 'fallback' ? ' (fallback)' : ''}
+          </p>
+        )}
         <p className="mt-1 text-[11px] text-muted">
           Seq #{ball.seq} · Innings {ball.innings}
           {!ball.isLegal ? ' · Illegal delivery (re-bowled)' : ''}
