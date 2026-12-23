@@ -20,12 +20,13 @@ export const getPredictions = async (req, res, next) => {
 
 export const createPrediction = async (req, res, next) => {
   try {
-    const { bucket, targetOver, innings } = req.body || {}
+    const { bucket, over, targetOver, innings } = req.body || {}
+    const resolvedOver = over !== undefined ? over : targetOver
     const result = await submitPrediction({
       matchId: req.params.id,
       user: req.user,
       bucket,
-      targetOver,
+      targetOver: resolvedOver,
       innings,
     })
     res.status(201).json(result)
@@ -54,10 +55,11 @@ export const getChat = async (req, res, next) => {
 
 export const sendChat = async (req, res, next) => {
   try {
+    const chatText = req.body?.text !== undefined ? req.body.text : req.body?.message
     const chatMessage = await postChatMessage({
       matchId: req.params.id,
       user: req.user,
-      message: req.body?.message,
+      message: chatText,
     })
     res.status(201).json({ message: chatMessage })
   } catch (error) {

@@ -1,7 +1,47 @@
 import { env } from '../config/env.js'
+import { Ball } from '../models/Ball.js'
+import { Innings } from '../models/Innings.js'
 import { Match } from '../models/Match.js'
+import { Prediction } from '../models/Prediction.js'
 import { AppError } from '../utils/errors.js'
 import { recordNextBall } from './matchService.js'
+
+const DEMO_MATCH_ID = 'demo'
+
+/**
+ * Resets a completed demo match so the always-live simulator loops forever.
+ * Clears previous cycle deliveries/predictions only for the completed demo match.
+ */
+export const resetCompletedDemoMatch = async (matchId = DEMO_MATCH_ID) => {
+  if (matchId !== DEMO_MATCH_ID) return false
+
+  await Promise.all([
+    Ball.deleteMany({ matchId }),
+    Prediction.deleteMany({ matchId }),
+    Innings.updateOne(
+      { matchId, inningsNumber: 1 },
+      { $set: { status: 'LIVE', targetRuns: null } }
+    ),
+    Innings.updateOne(
+      { matchId, inningsNumber: 2 },
+      { $set: { status: 'UPCOMING', targetRuns: null } }
+    ),
+    Match.updateOne(
+      { matchId },
+      {
+        $set: {
+          status: 'LIVE',
+          currentInnings: 1,
+          lastSeq: 0,
+          winner: null,
+          simulatorRunning: true,
+        },
+      }
+    ),
+  ])
+
+  return true
+}
 
 // Active setInterval handles keyed by matchId
 const activeTimers = new Map()
@@ -33,7 +73,11 @@ export const startSimulator = async (matchId, intervalMs = env.simulatorInterval
     try {
       const result = await recordNextBall(matchId)
       if (result.reason === 'match_completed') {
-        await stopSimulator(matchId)
+        if (matchId === DEMO_MATCH_ID) {
+          await resetCompletedDemoMatch(matchId)
+        } else {
+          await stopSimulator(matchId)
+        }
       }
     } catch (error) {
       console.error(`Simulator error for match '${matchId}':`, error.message)

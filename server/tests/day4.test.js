@@ -340,4 +340,21 @@ describe('Day 4 — Predictions, Leaderboard, Fan Chat & AI', () => {
     expect(privateRes.status).toBe(200)
     expect(privateRes.body.answer).toMatch(/private user information/i)
   })
+
+  it('supports exact problem-statement payload aliases ({innings, over, bucket} and {text})', async () => {
+    const predRes = await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fanAToken}`)
+      .send({ innings: 1, over: 0, bucket: '6-10' })
+    expect(predRes.status).toBe(201)
+    expect(predRes.body.prediction.targetOver).toBe(0)
+    expect(predRes.body.prediction.bucket).toBe('6-10')
+
+    const chatRes = await request(app)
+      .post('/api/matches/demo/chat')
+      .set('Authorization', `Bearer ${fanAToken}`)
+      .send({ text: 'Come on India!' })
+    expect(chatRes.status).toBe(201)
+    expect(chatRes.body.message.message).toBe('Come on India!')
+  })
 })

@@ -361,4 +361,27 @@ describe('Day 3 — WebSocket Real-Time Match Updates & Replay', () => {
     })
     expect(closeEvent.code).toBe(1008)
   })
+
+  it('fans out a live ball to 50 connected clients in under 1 second', async () => {
+    const clientCount = 50
+    const clients = await Promise.all(
+      Array.from({ length: clientCount }, () => connectWs(`${wsBase}?matchId=demo&since=0`))
+    )
+
+    await Promise.all(
+      clients.map((c) => waitForMessage(c.messages, (m) => m.type === 'replay_complete'))
+    )
+    expect(getConnectedClientCount('demo')).toBe(clientCount)
+
+    const startedAt = Date.now()
+    await recordNextBall('demo', 'six')
+
+    await Promise.all(
+      clients.map((c) => waitForMessage(c.messages, (m) => m.type === 'ball' && m.seq === 1))
+    )
+    const elapsedMs = Date.now() - startedAt
+    expect(elapsedMs).toBeLessThan(1000)
+
+    await Promise.all(clients.map((c) => closeWs(c.ws)))
+  })
 })
