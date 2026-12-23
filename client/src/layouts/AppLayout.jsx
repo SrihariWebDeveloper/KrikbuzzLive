@@ -136,19 +136,19 @@ export const AppLayout = () => {
         aria-label="Mobile navigation"
         className="fixed bottom-0 inset-x-0 z-30 border-t border-border bg-surface/95 backdrop-blur lg:hidden"
       >
-        <div className="grid grid-cols-5 px-1 py-1.5">
-          {NAV_ITEMS.slice(0, 5).map(({ to, label, icon: Icon }) => (
+        <div className="grid grid-cols-6 px-0.5 py-1.5">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition-colors ${
+                `flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition-colors min-w-0 ${
                   isActive ? 'text-accent' : 'text-muted hover:text-text'
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-full px-1">{label.split(' ')[0]}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate max-w-full px-0.5">{label.split(' ')[0]}</span>
             </NavLink>
           ))}
         </div>

@@ -9,7 +9,7 @@ import matchRoutes from './routes/matchRoutes.js'
 const getAllowedOrigins = () => {
   return (env.clientUrl || '')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean)
 }
 
@@ -22,7 +22,8 @@ export const createApp = () => {
       origin(origin, callback) {
         // Allow server-to-server / curl requests with no Origin header.
         if (!origin) return callback(null, true)
-        if (allowedOrigins.includes(origin)) return callback(null, true)
+        const normalized = origin.replace(/\/+$/, '')
+        if (allowedOrigins.includes(normalized)) return callback(null, true)
         return callback(new Error(`CORS blocked for origin: ${origin}`))
       },
       credentials: true,
